@@ -1,3 +1,32 @@
 # RailSync
 
-Intelligent railway operations and passenger service coordination platform. Initial repository bootstrap.
+**Intelligent Railway Operations & Passenger Service Coordination Platform**
+
+RailSync is designed for railway operators, division controllers, station managers and service teams coordinating train services, stations, maintenance and passenger communications.
+
+## M1 foundation delivered
+- npm workspaces monorepo with React 19 + TypeScript + Vite and Express + TypeScript.
+- MongoDB/Mongoose connection lifecycle and Zod-validated environment configuration.
+- Helmet, restricted CORS, bounded JSON parsing, centralized errors and versioned API health endpoint.
+- Responsive railway operations control dashboard and train departure board with clearly illustrative sample data.
+- Dockerfiles, Docker Compose, GitHub Actions CI, architecture/security docs and product roadmap.
+
+## Local development
+Requirements: Node.js 22+, npm and MongoDB 7+.
+
+1. Copy .env.example to .env.
+2. Start MongoDB locally or run docker compose up -d mongo.
+3. Run npm install.
+4. Run npm run dev.
+
+Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
+
+## Validation
+- npm run typecheck
+- npm test
+- npm run build
+
+## Product scope and limitations
+The M1 dashboard uses illustrative train services, timings, delays and performance figures. It is not connected to live railway data, signalling, ticketing or control systems. Authentication, station/route registries, scheduling, platform allocation, maintenance and incident workflows are staged in later milestones. No deployment is included.
+
+See docs/architecture.md, docs/security.md and docs/roadmap.md.
