@@ -22,6 +22,12 @@ RailSync is designed for railway operators, division controllers, station manage
 - Rolling-stock register, run assignment, platform-length validation and maintenance windows.
 - Operational metrics for runs, platforms, crew, fleet and maintenance.
 
+## M4 disruption recovery and passenger intelligence
+- Tenant-scoped incident desk with severity, triage, recovery and resolution lifecycle.
+- Proposed recovery actions with division-controller approval and assigned execution.
+- Passenger advisory drafts with approval, manual publication record and withdrawal lifecycle.
+- Explainable disruption scorecard for incident severity, resolution time, recovery, advisories and cancelled runs.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
 
