@@ -1,17 +1,16 @@
 import {useEffect,useState} from "react";
 import type {FormEvent} from "react";
-type Station={_id:string;name:string;code:string};
 type Run={_id:string;serviceDate:string;stops:Array<{stationId:{_id:string;name:string;code:string}|string;sequence:number;arrivalAt?:string}>;serviceId:{serviceNumber:string}|string};
 type Reliability={serviceId:string;observations:number;onTime:number;delayed:number;early:number;onTimePercent:number;averagePositiveDelayMinutes:number};
 type WorkOrder={_id:string;assetCode:string;title:string;description:string;category:string;priority:string;status:string;targetAt:string;events:Array<{status:string;note:string;at:string}>;rollingStockId:{assetCode:string;className:string}|string};
 const api=async<T,>(path:string,token:string,options:RequestInit={}):Promise<T>=>{const r=await fetch("/api/v1"+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...options.headers}});const body=await r.json() as T&{error?:{message:string}};if(!r.ok)throw new Error(body.error?.message||"Request failed");return body;};
 export default function ServiceIntelligenceWorkspace({token,role}:{token:string;role:string}){
- const [runs,setRuns]=useState<Run[]>([]),[stations,setStations]=useState<Station[]>([]),[reliability,setReliability]=useState<Reliability[]>([]),[orders,setOrders]=useState<WorkOrder[]>([]),[assets,setAssets]=useState<Array<{_id:string;assetCode:string;className:string;status:string}>>([]);
+ const [runs,setRuns]=useState<Run[]>([]),[reliability,setReliability]=useState<Reliability[]>([]),[orders,setOrders]=useState<WorkOrder[]>([]),[assets,setAssets]=useState<Array<{_id:string;assetCode:string;className:string;status:string}>>([]);
  const [error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [observation,setObservation]=useState({runId:"",stationId:"",stopSequence:"",actualArrivalAt:""});
  const [work,setWork]=useState({rollingStockId:"",title:"",description:"",category:"inspection",priority:"normal",targetAt:""});
  const canManage=["owner","admin","division_controller","station_manager"].includes(role);
- const refresh=async()=>{const [r,s,a,o]=await Promise.all([api<{data:Run[]}>("/runs",token),api<{data:Station[]}>("/stations",token),api<{data:Array<{_id:string;assetCode:string;className:string;status:string}>}>("/rolling-stock",token),api<{data:WorkOrder[]}>("/maintenance/work-orders",token)]);setRuns(r.data);setStations(s.data);setAssets(a.data);setOrders(o.data);const score=await api<{data:Reliability[]}>("/reliability/summary",token);setReliability(score.data);};
+ const refresh=async()=>{const [r,a,o]=await Promise.all([api<{data:Run[]}>("/runs",token),api<{data:Array<{_id:string;assetCode:string;className:string;status:string}>}>("/rolling-stock",token),api<{data:WorkOrder[]}>("/maintenance/work-orders",token)]);setRuns(r.data);setAssets(a.data);setOrders(o.data);const score=await api<{data:Reliability[]}>("/reliability/summary",token);setReliability(score.data);};
  useEffect(()=>{refresh().catch(e=>setError(e.message));},[token]);
  const submit=async(e:FormEvent,fn:()=>Promise<void>)=>{e.preventDefault();setError("");setBusy(true);try{await fn();await refresh();}catch(e){setError(e instanceof Error?e.message:"Unable to save operational record");}finally{setBusy(false);}};
  const recordObservation=(e:FormEvent)=>submit(e,async()=>{await api("/runs/"+observation.runId+"/observations",token,{method:"POST",body:JSON.stringify({...observation,stopSequence:Number(observation.stopSequence),actualArrivalAt:new Date(observation.actualArrivalAt).toISOString()})});setObservation({runId:"",stationId:"",stopSequence:"",actualArrivalAt:""});});
