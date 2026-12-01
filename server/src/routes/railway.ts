@@ -172,7 +172,7 @@ router.post("/runs/:id/observations",permit("owner","admin","division_controller
  const org=req.session!.organizationId;
  const run=await ServiceRun.findOne({_id:req.params.id,organizationId:org});
  if(!run)return fail(res,404,"RUN_NOT_FOUND","Train run not found");
- const stop=run.stops.find((item:any)=>String(item.stationId)===parsed.data.stationId&&item.sequence===parsed.data.stopSequence);
+ const stop=run.stops.find((item:any)=>String(item.stationId?._id??item.stationId)===parsed.data.stationId&&item.sequence===parsed.data.stopSequence);
  if(!stop||!stop.arrivalAt)return fail(res,400,"STOP_NOT_OBSERVED","The selected run stop has no scheduled arrival timestamp");
  const actual=new Date(parsed.data.actualArrivalAt);
  if(!Number.isFinite(actual.getTime()))return fail(res,400,"INVALID_TIMESTAMP","Actual arrival timestamp is invalid");
