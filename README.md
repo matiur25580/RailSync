@@ -4,7 +4,12 @@
 
 RailSync is designed for railway operators, division controllers, station managers and service teams coordinating train services, stations, maintenance and passenger communications.
 
-## M1 foundation delivered
+## M1 foundation
+- React + TypeScript + Vite, Express + TypeScript and MongoDB/Mongoose.
+- Validated configuration, API security baseline, health endpoint, Docker, CI and documentation.
+- Railway operations dashboard shell with illustrative train board data.
+
+## M2 identity and network registry delivered
 - npm workspaces monorepo with React 19 + TypeScript + Vite and Express + TypeScript.
 - MongoDB/Mongoose connection lifecycle and Zod-validated environment configuration.
 - Helmet, restricted CORS, bounded JSON parsing, centralized errors and versioned API health endpoint.
