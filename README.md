@@ -16,6 +16,12 @@ RailSync is designed for railway operators, division controllers, station manage
 - Responsive railway operations control dashboard and train departure board with clearly illustrative sample data.
 - Dockerfiles, Docker Compose, GitHub Actions CI, architecture/security docs and product roadmap.
 
+## M3 timetable and resource coordination
+- Dated train service runs with route-ordered station stops and platform conflict checks.
+- Crew assignment with tenant member validation and overlap protection.
+- Rolling-stock register, run assignment, platform-length validation and maintenance windows.
+- Operational metrics for runs, platforms, crew, fleet and maintenance.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
 
