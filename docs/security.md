@@ -9,3 +9,9 @@
 
 ## Before production
 Implement authenticated identity, division/tenant-scoped authorization, RBAC, rate limits, structured redacted logs, request correlation, secret rotation, TLS, backup/restore validation, security testing and incident response. M1 has no authenticated operational APIs or live train-control integration.
+
+## M3 operational controls
+- Timetable runs, platform reservations, crew assignments, fleet assets and maintenance windows are scoped to the authenticated organization.
+- Every run's stop sequence must exactly match the active route topology. Station, platform, crew member and rolling-stock references are resolved within the tenant.
+- Platform, crew, rolling-stock and maintenance conflicts are checked before allocation. For high-concurrency production dispatch, use transactional/serialized reservation writes and independent safety review; this application is not a signalling or dispatch control system.
+- No live train telemetry, signalling, ticketing, safety certification or passenger alert integration is implemented.
