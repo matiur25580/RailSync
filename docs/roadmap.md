@@ -2,7 +2,7 @@
 
 - **M1 — Enterprise foundation:** TypeScript MERN monorepo, environment/database lifecycle, security baseline, CI, containers, documentation and operations dashboard shell.
 - **M2 — Identity and network registry:** organizations/divisions, station registry, route and train service master data, roles and audit trail.
-- **M3 — Timetable and resource coordination:** service schedules, station stops, platform allocation, crew and rolling-stock assignments, maintenance windows.
+- **M3 — Timetable and resource coordination:** delivered dated service runs, ordered station stops, platform reservations, crew and rolling-stock assignments, maintenance windows.
 - **M4 — Disruption and passenger intelligence:** incident lifecycle, recovery actions, passenger advisory workflow, operational KPIs and explainable service analytics.
 
 Real railway signalling, ticketing, payment, safety-critical control systems and public passenger integrations require separate domain reviews, certification and credentials.
