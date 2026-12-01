@@ -6,6 +6,7 @@ import {z} from "zod";
 import {env} from "../config/env.js";
 import { canTransitionRun, hasValidInterval, isValidStopSequence } from "../scheduling.js";
 import { canTransitionAdvisory, canTransitionIncident, canTransitionRecovery, summarizeDisruption } from "../disruption.js";
+import { canTransitionWorkOrder, delayMinutes, maintenanceSlaHours, summarizeReliability } from "../serviceIntelligence.js";
 const scrypt=promisify(scryptCallback);
 const roles=["owner","admin","division_controller","station_manager","analyst"] as const;
 const User:mongoose.Model<any>=(mongoose.models.RailUser as mongoose.Model<any>)||mongoose.model<any>("RailUser",new Schema({name:{type:String,required:true},email:{type:String,required:true,lowercase:true,unique:true},passwordHash:{type:String,required:true},organizationId:{type:Schema.Types.ObjectId,required:true,index:true},role:{type:String,enum:roles,required:true},active:{type:Boolean,default:true}},{timestamps:true}));
@@ -158,3 +159,62 @@ router.get("/passenger-advisories",asyncRoute(async(req,res)=>{const filter:Reco
 router.post("/passenger-advisories",permit("owner","admin","division_controller","station_manager"),asyncRoute(async(req,res)=>{const parsed=z.object({incidentId:z.string().regex(/^[a-f\\d]{24}$/i).optional(),affectedRunIds:z.array(z.string().regex(/^[a-f\\d]{24}$/i)).max(100).default([]),affectedStationIds:z.array(z.string().regex(/^[a-f\\d]{24}$/i)).max(100).default([]),channel:z.enum(["station_display","sms","mobile_app","web","staff_notice"]),language:z.string().trim().min(2).max(16),message:z.string().trim().min(10).max(2000)}).safeParse(req.body);if(!parsed.success||(!parsed.data.affectedRunIds.length&&!parsed.data.affectedStationIds.length))return fail(res,400,"VALIDATION_ERROR","Advisory message and at least one affected run or station are required");if(new Set(parsed.data.affectedRunIds).size!==parsed.data.affectedRunIds.length||new Set(parsed.data.affectedStationIds).size!==parsed.data.affectedStationIds.length)return fail(res,400,"DUPLICATE_ADVISORY_SCOPE","Affected run and station references must be unique");const org=req.session!.organizationId;if(parsed.data.incidentId&&!await DisruptionIncident.findOne({_id:parsed.data.incidentId,organizationId:org}))return fail(res,404,"INCIDENT_NOT_FOUND","Advisory incident not found");const [runs,stations]=await Promise.all([ServiceRun.countDocuments({_id:{$in:parsed.data.affectedRunIds},organizationId:org}),Station.countDocuments({_id:{$in:parsed.data.affectedStationIds},organizationId:org})]);if(runs!==parsed.data.affectedRunIds.length||stations!==parsed.data.affectedStationIds.length)return fail(res,400,"ADVISORY_SCOPE_INVALID","Every affected run and station must belong to this organization");const advisory=await PassengerAdvisory.create({...parsed.data,organizationId:org,createdBy:req.session!.userId});await Audit.create({organizationId:org,actorId:req.session!.userId,action:"passenger_advisory.created",resourceType:"passenger_advisory",resourceId:advisory._id});res.status(201).json({data:advisory});}));
 router.patch("/passenger-advisories/:id/status",permit("owner","admin","division_controller","station_manager"),asyncRoute(async(req,res)=>{const parsed=z.object({status:z.enum(["approved","published","withdrawn"])}).safeParse(req.body);if(!parsed.success)return fail(res,400,"VALIDATION_ERROR","A valid advisory status is required");const advisory=await PassengerAdvisory.findOne({_id:req.params.id,organizationId:req.session!.organizationId});if(!advisory)return fail(res,404,"ADVISORY_NOT_FOUND","Passenger advisory not found");if(!canTransitionAdvisory(advisory.status,parsed.data.status))return fail(res,409,"INVALID_TRANSITION","Passenger advisory lifecycle transition is not allowed");if(["approved","published"].includes(parsed.data.status)&&!["owner","admin","division_controller"].includes(req.session!.role))return fail(res,403,"FORBIDDEN","Only a division controller or organization administrator can approve or publish advisories");if(parsed.data.status==="approved"){advisory.approvedBy=req.session!.userId;advisory.approvedAt=new Date();}if(parsed.data.status==="published"){advisory.publishedBy=req.session!.userId;advisory.publishedAt=new Date();}if(parsed.data.status==="withdrawn")advisory.withdrawnAt=new Date();advisory.status=parsed.data.status;await advisory.save();await Audit.create({organizationId:req.session!.organizationId,actorId:req.session!.userId,action:"passenger_advisory.status_changed",resourceType:"passenger_advisory",resourceId:advisory._id,details:{status:advisory.status}});res.json({data:advisory,message:advisory.status==="published"?"Advisory marked published; no external message was sent":"Advisory status updated"});}));
 router.get("/disruption/metrics",asyncRoute(async(req,res)=>{const org=req.session!.organizationId;const [incidents,actions,advisories,runs]=await Promise.all([DisruptionIncident.find({organizationId:org}).select("status severity createdAt resolvedAt").lean(),RecoveryAction.find({organizationId:org}).select("status").lean(),PassengerAdvisory.find({organizationId:org}).select("status channel").lean(),ServiceRun.find({organizationId:org}).select("status").lean()]);res.json({data:summarizeDisruption({incidents:incidents as unknown as Array<{status:string;severity:string;createdAt:Date;resolvedAt?:Date}>,actions:actions as unknown as Array<{status:string}>,advisories:advisories as unknown as Array<{status:string;channel:string}>,runs:runs as unknown as Array<{status:string}>}),definitions:{averageResolutionMinutes:"Mean elapsed minutes from incident creation to recorded resolution; null if no incident has been resolved",criticalIncidents:"Open critical-severity incidents",cancelledRuns:"Train runs marked cancelled; this is not an estimate of delay or passenger impact",advisories:"Workflow records only; published means manually marked published and does not confirm external delivery"}});}));
+
+const RunObservation:mongoose.Model<any>=(mongoose.models.RailRunObservation as mongoose.Model<any>)||mongoose.model<any>("RailRunObservation",new Schema({
+ organizationId:{type:Schema.Types.ObjectId,required:true,index:true},runId:{type:Schema.Types.ObjectId,required:true},serviceId:{type:Schema.Types.ObjectId,required:true},serviceNumber:{type:String,required:true},serviceDate:{type:String,required:true},stationId:{type:Schema.Types.ObjectId,required:true},stopSequence:{type:Number,required:true},scheduledArrivalAt:{type:Date,required:true},actualArrivalAt:{type:Date,required:true},varianceMinutes:{type:Number,required:true},recordedBy:{type:Schema.Types.ObjectId,required:true}
+},{timestamps:true}).index({organizationId:1,runId:1,stopSequence:1},{unique:true}).index({organizationId:1,serviceId:1,serviceDate:1}));
+const MaintenanceWorkOrder:mongoose.Model<any>=(mongoose.models.RailMaintenanceWorkOrder as mongoose.Model<any>)||mongoose.model<any>("RailMaintenanceWorkOrder",new Schema({
+ organizationId:{type:Schema.Types.ObjectId,required:true,index:true},rollingStockId:{type:Schema.Types.ObjectId,required:true},assetCode:{type:String,required:true},title:{type:String,required:true},description:{type:String,required:true},category:{type:String,enum:["inspection","brakes","traction","electrical","body","safety","other"],required:true},priority:{type:String,enum:["critical","high","normal","low"],required:true},status:{type:String,enum:["planned","in_progress","completed","cancelled"],default:"planned"},reportedAt:{type:Date,default:Date.now},targetAt:{type:Date,required:true},completedAt:{type:Date},createdBy:{type:Schema.Types.ObjectId,required:true},events:[{status:{type:String,required:true},note:{type:String,required:true},actorId:{type:Schema.Types.ObjectId,required:true},at:{type:Date,default:Date.now}}]
+},{timestamps:true}).index({organizationId:1,status:1,priority:1,targetAt:1}).index({organizationId:1,rollingStockId:1,createdAt:-1}));
+router.post("/runs/:id/observations",permit("owner","admin","division_controller","station_manager"),asyncRoute(async(req,res)=>{
+ const parsed=z.object({stationId:z.string().regex(/^[a-f\\d]{24}$/i),stopSequence:z.number().int().min(1),actualArrivalAt:z.string().datetime()}).safeParse(req.body);
+ if(!parsed.success)return fail(res,400,"VALIDATION_ERROR","Station, stop sequence and actual arrival timestamp are required");
+ const org=req.session!.organizationId;
+ const run=await ServiceRun.findOne({_id:req.params.id,organizationId:org});
+ if(!run)return fail(res,404,"RUN_NOT_FOUND","Train run not found");
+ const stop=run.stops.find((item:any)=>String(item.stationId)===parsed.data.stationId&&item.sequence===parsed.data.stopSequence);
+ if(!stop||!stop.arrivalAt)return fail(res,400,"STOP_NOT_OBSERVED","The selected run stop has no scheduled arrival timestamp");
+ const actual=new Date(parsed.data.actualArrivalAt);
+ if(!Number.isFinite(actual.getTime()))return fail(res,400,"INVALID_TIMESTAMP","Actual arrival timestamp is invalid");
+ const service=await TrainService.findOne({_id:run.serviceId,organizationId:org}).select("serviceNumber");
+ if(!service)return fail(res,404,"SERVICE_NOT_FOUND","Train service not found");
+ const varianceMinutes=delayMinutes({scheduledAt:new Date(stop.arrivalAt),actualAt:actual});
+ const observation=await RunObservation.create({organizationId:org,runId:run._id,serviceId:run.serviceId,serviceNumber:service.serviceNumber,serviceDate:run.serviceDate,stationId:stop.stationId,stopSequence:stop.sequence,scheduledArrivalAt:stop.arrivalAt,actualArrivalAt:actual,varianceMinutes,recordedBy:req.session!.userId});
+ await Audit.create({organizationId:org,actorId:req.session!.userId,action:"run.arrival_observed",resourceType:"run_observation",resourceId:observation._id,details:{runId:String(run._id),stationId:parsed.data.stationId,varianceMinutes}});
+ res.status(201).json({data:observation,definition:"Signed actual-minus-scheduled arrival variance in minutes; values within +/-5 minutes are on time"});
+}));
+router.get("/reliability/summary",asyncRoute(async(req,res)=>{
+ const org=req.session!.organizationId,filter:Record<string,unknown>={organizationId:org};
+ if(typeof req.query.from==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(req.query.from))filter.serviceDate={$gte:req.query.from};
+ if(typeof req.query.to==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(req.query.to))filter.serviceDate={...(filter.serviceDate as object||{}),$lte:req.query.to};
+ const records=await RunObservation.find(filter).select("serviceNumber varianceMinutes").lean();
+ const summary=summarizeReliability(records.map((item:any)=>({serviceId:item.serviceNumber,varianceMinutes:item.varianceMinutes})));
+ res.json({data:summary,observations:records.length,definition:"Recorded arrival observations only; +/-5 minutes is on time. Missing observations are excluded and this is not a live telemetry feed."});
+}));
+router.get("/maintenance/work-orders",asyncRoute(async(req,res)=>{
+ const filter:Record<string,unknown>={organizationId:req.session!.organizationId};
+ if(typeof req.query.status==="string"&&["planned","in_progress","completed","cancelled"].includes(req.query.status))filter.status=req.query.status;
+ const data=await MaintenanceWorkOrder.find(filter).sort({targetAt:1,createdAt:-1}).limit(200).populate("rollingStockId","assetCode className status");
+ res.json({data});
+}));
+router.post("/maintenance/work-orders",permit("owner","admin","division_controller","station_manager"),asyncRoute(async(req,res)=>{
+ const parsed=z.object({rollingStockId:z.string().regex(/^[a-f\\d]{24}$/i),title:z.string().trim().min(4).max(120),description:z.string().trim().min(8).max(2000),category:z.enum(["inspection","brakes","traction","electrical","body","safety","other"]),priority:z.enum(["critical","high","normal","low"]),targetAt:z.string().datetime()}).safeParse(req.body);
+ if(!parsed.success)return fail(res,400,"VALIDATION_ERROR","Valid rolling-stock asset, work description, category, priority and target time are required");
+ const org=req.session!.organizationId,asset=await RollingStock.findOne({_id:parsed.data.rollingStockId,organizationId:org,status:{$ne:"retired"}});
+ if(!asset)return fail(res,404,"ASSET_NOT_FOUND","Active rolling-stock asset not found in this organization");
+ const order=await MaintenanceWorkOrder.create({...parsed.data,rollingStockId:asset._id,assetCode:asset.assetCode,organizationId:org,createdBy:req.session!.userId,targetAt:new Date(parsed.data.targetAt),events:[{status:"planned",note:"Work order created",actorId:req.session!.userId}]});
+ await Audit.create({organizationId:org,actorId:req.session!.userId,action:"maintenance.work_order_created",resourceType:"maintenance_work_order",resourceId:order._id,details:{assetCode:asset.assetCode,priority:order.priority}});
+ res.status(201).json({data:order,slaHours:maintenanceSlaHours(order.priority)});
+}));
+router.patch("/maintenance/work-orders/:id/status",permit("owner","admin","division_controller","station_manager"),asyncRoute(async(req,res)=>{
+ const parsed=z.object({status:z.enum(["in_progress","completed","cancelled"]),note:z.string().trim().min(5).max(500)}).safeParse(req.body);
+ if(!parsed.success)return fail(res,400,"VALIDATION_ERROR","A valid next status and an explanatory note are required");
+ const order=await MaintenanceWorkOrder.findOne({_id:req.params.id,organizationId:req.session!.organizationId});
+ if(!order)return fail(res,404,"WORK_ORDER_NOT_FOUND","Maintenance work order not found");
+ if(!canTransitionWorkOrder(order.status,parsed.data.status))return fail(res,409,"INVALID_TRANSITION","Maintenance work order transition is not allowed");
+ order.status=parsed.data.status;if(parsed.data.status==="completed")order.completedAt=new Date();
+ order.events.push({status:parsed.data.status,note:parsed.data.note,actorId:req.session!.userId,at:new Date()});
+ await order.save();
+ await Audit.create({organizationId:req.session!.organizationId,actorId:req.session!.userId,action:"maintenance.work_order_status_changed",resourceType:"maintenance_work_order",resourceId:order._id,details:{status:order.status}});
+ res.json({data:order});
+}));
