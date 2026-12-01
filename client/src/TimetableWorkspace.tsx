@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 type Station={_id:string;code:string;name:string;timezone:string;status:string;platforms:Array<{number:number;name:string;lengthMeters:number;status:string}>};
-type Route={_id:string;code:string;name:string;originStationId:Station|string;destinationStationId:Station|string;viaStationIds:Array<Station|string>;estimatedMinutes:number};
+type RouteStation=Pick<Station,"_id"|"code"|"name"|"timezone">;
+type Route={_id:string;code:string;name:string;originStationId:RouteStation|string;destinationStationId:RouteStation|string;viaStationIds:Array<RouteStation|string>;estimatedMinutes:number};
 type Service={_id:string;serviceNumber:string;name:string;status:string;routeId:Route|string};
 type StopRow={stationId:string;platformNumber:number;arrivalAt:string;departureAt:string};
 type Run={_id:string;serviceDate:string;departureAt:string;arrivalAt:string;status:string;serviceId:Service|string;routeId:Route|string;stops:Array<{stationId:Station|string;sequence:number;arrivalAt?:string;departureAt?:string;platformNumber:number}>};
@@ -30,7 +31,6 @@ export default function TimetableWorkspace({token,stations,routes,services,role}
  useEffect(()=>{if(selectedStock)api<{data:Maintenance[]}>("/rolling-stock/"+selectedStock+"/maintenance-windows",token).then(r=>setMaintenance(r.data)).catch(e=>setError(e.message));else setMaintenance([]);},[selectedStock,token]);
  const selectedServiceObject=services.find(x=>x._id===selectedService);
  const selectedRoute=selectedServiceObject?(typeof selectedServiceObject.routeId==="object"?selectedServiceObject.routeId:routes.find(x=>x._id===selectedServiceObject.routeId)):undefined;
- const routeStops=selectedRoute?[selectedRoute.originStationId,...selectedRoute.viaStationIds,selectedRoute.destinationStationId].map(value=>typeof value==="object"?value:stations.find(x=>x._id===value)).filter((x):x is Station=>Boolean(x)):[];
  const selectService=(id:string)=>{setSelectedService(id);setDepartureAt("");setArrivalAt("");const service=services.find(x=>x._id===id);const route=service?(typeof service.routeId==="object"?service.routeId:routes.find(x=>x._id===service.routeId)):undefined;const ids=route?[route.originStationId,...route.viaStationIds,route.destinationStationId]:[];setStopRows(ids.map(value=>{const station=typeof value==="object"?value:stations.find(x=>x._id===value);return {stationId:station?station._id:String(value),platformNumber:station?.platforms.find(p=>p.status==="available")?.number||1,arrivalAt:"",departureAt:""};}));};
  const submit=async(e:FormEvent,fn:()=>Promise<unknown>)=>{e.preventDefault();setError("");setBusy(true);try{await fn();}catch(e){setError(e instanceof Error?e.message:"Railway scheduling operation failed");}finally{setBusy(false);}};
  const scheduleRun=(e:FormEvent)=>submit(e,async()=>{if(!selectedRoute||stopRows.length<2)throw new Error("Select a train service with a valid route");const stops=stopRows.map(row=>({stationId:row.stationId,platformNumber:row.platformNumber,...(row.arrivalAt?{arrivalAt:localInput(row.arrivalAt)}:{}),...(row.departureAt?{departureAt:localInput(row.departureAt)}:{})}));const result=await api<{data:Run}>("/runs",token,{method:"POST",body:JSON.stringify({serviceId:selectedService,departureAt:localInput(departureAt),arrivalAt:localInput(arrivalAt),stops})});setSelectedRun(result.data._id);await refresh();});
