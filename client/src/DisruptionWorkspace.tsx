@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 type Station={_id:string;code:string;name:string;status:string};
 type Run={_id:string;serviceDate:string;status:string;serviceId:{serviceNumber:string;name:string}|string};
-type Incident={_id:string;title:string;description:string;category:string;severity:string;status:string;stationId:Station|string;runId:Run|string;createdAt:string;expectedResolutionAt?:string};
+type Incident={_id:string;title:string;description:string;category:string;severity:string;status:string;stationId?:Station|string;runId?:Run|string;createdAt:string;expectedResolutionAt?:string};
 type Recovery={_id:string;title:string;description:string;actionType:string;status:string;dueAt:string;assignedTo:{_id:string;name:string}|string;incidentId:Incident|string};
 type Advisory={_id:string;message:string;channel:string;language:string;status:string;createdAt:string;affectedRunIds:Run[];affectedStationIds:Station[];incidentId:Incident|string};
 type Metrics={totalIncidents:number;openIncidents:number;criticalIncidents:number;averageResolutionMinutes:number|null;incidentsByStatus:Record<string,number>;incidentsBySeverity:Record<string,number>;recoveryActionsByStatus:Record<string,number>;advisoriesByStatus:Record<string,number>;advisoriesByChannel:Record<string,number>;cancelledRuns:number;totalRuns:number};
@@ -25,9 +25,9 @@ export default function DisruptionWorkspace({token,role,stations,runs}:{token:st
  const updateIncident=async(id:string,status:string)=>{const note=["resolved","closed"].includes(status)?window.prompt("Enter resolution / closure note (minimum 5 characters):")||"":undefined;if(["resolved","closed"].includes(status)&&!note)return;try{await api("/incidents/"+id+"/status",token,{method:"PATCH",body:JSON.stringify({status,note})});await refresh();}catch(e){setError(e instanceof Error?e.message:"Unable to update incident");}};
  const updateAction=async(id:string,status:string)=>{const note=status==="completed"?window.prompt("Enter recovery completion note:")||"":undefined;if(status==="completed"&&!note)return;try{await api("/recovery-actions/"+id+"/status",token,{method:"PATCH",body:JSON.stringify({status,note})});await refresh();}catch(e){setError(e instanceof Error?e.message:"Unable to update recovery action");}};
  const updateAdvisory=async(id:string,status:string)=>{try{await api("/passenger-advisories/"+id+"/status",token,{method:"PATCH",body:JSON.stringify({status})});await refresh();}catch(e){setError(e instanceof Error?e.message:"Unable to update advisory");}};
- const stationName=(value:Station|string)=>typeof value==="object"?value.name:"Station";
- const runName=(value:Run|string)=>typeof value==="object"?(typeof value.serviceId==="object"?value.serviceId.serviceNumber:"Train")+" · "+value.serviceDate:"Train run";
- const memberName=(value:{_id:string;name:string}|string)=>typeof value==="object"?value.name:"Unassigned";
+ const stationName=(value?:Station|string)=>typeof value==="object"?value.name:"Station";
+ const runName=(value?:Run|string)=>typeof value==="object"?(typeof value.serviceId==="object"?value.serviceId.serviceNumber:"Train")+" · "+value.serviceDate:"Train run";
+ const memberName=(value?:{_id:string;name:string}|string)=>typeof value==="object"?value.name:"Unassigned";
  return <section className="disruption-workspace" id="disruptions">
   <div className="disruption-heading"><div><p className="eyebrow">05 / DISRUPTION & PASSENGER INTELLIGENCE</p><h2>Respond clearly when operations change.</h2><p className="muted">Track incidents, coordinate approved recovery work and prepare passenger-facing advisories.</p></div></div>
   {error&&<p className="error banner">{error}</p>}
