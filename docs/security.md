@@ -15,3 +15,9 @@ Implement authenticated identity, division/tenant-scoped authorization, RBAC, ra
 - Every run's stop sequence must exactly match the active route topology. Station, platform, crew member and rolling-stock references are resolved within the tenant.
 - Platform, crew, rolling-stock and maintenance conflicts are checked before allocation. For high-concurrency production dispatch, use transactional/serialized reservation writes and independent safety review; this application is not a signalling or dispatch control system.
 - No live train telemetry, signalling, ticketing, safety certification or passenger alert integration is implemented.
+
+## M4 disruption controls
+- Incident, recovery action and advisory records are scoped to the authenticated organization. Linked runs, routes, stations and assignees are validated within that tenant.
+- Only owner/admin/division-controller roles approve or reject recovery plans and approve/publish passenger advisories. Assigned members can execute approved recovery actions.
+- Advisory publication is a workflow state only. No SMS, station display, mobile app or web distribution is sent by this application.
+- Analytics use stored incident timestamps, workflow states and run records. Cancelled runs are counted, but delays, punctuality, passenger impact and service reliability are not inferred without telemetry.
