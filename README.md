@@ -28,6 +28,12 @@ RailSync is designed for railway operators, division controllers, station manage
 - Passenger advisory drafts with approval, manual publication record and withdrawal lifecycle.
 - Explainable disruption scorecard for incident severity, resolution time, recovery, advisories and cancelled runs.
 
+## M5 service reliability and M6 fleet maintenance
+- Recorded actual arrival observations against dated run stops with signed variance and a +/-5 minute on-time threshold.
+- Explainable per-service punctuality summaries that exclude missing observations rather than estimating them.
+- Tenant-scoped rolling-stock maintenance work orders with priority targets, controlled lifecycle transitions and append-only event notes.
+- No live telemetry, train-control integration, external notification or automated maintenance dispatch.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
 

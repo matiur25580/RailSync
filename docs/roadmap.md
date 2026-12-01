@@ -6,3 +6,6 @@
 - **M4 — Disruption and passenger intelligence:** incident lifecycle, recovery actions, passenger advisory workflow, operational KPIs and explainable service analytics.
 
 Real railway signalling, ticketing, payment, safety-critical control systems and public passenger integrations require separate domain reviews, certification and credentials.
+
+- **M5 — Service reliability intelligence:** delivered recorded arrival observations, on-time tolerance scoring and per-service reliability summaries.
+- **M6 — Fleet maintenance operations:** delivered tenant-scoped rolling-stock work orders, priority response targets and append-only lifecycle events.
