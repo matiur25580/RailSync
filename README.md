@@ -53,3 +53,16 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 The M1 dashboard uses illustrative train services, timings, delays and performance figures. It is not connected to live railway data, signalling, ticketing or control systems. Authentication, station/route registries, scheduling, platform allocation, maintenance and incident workflows are staged in later milestones. No deployment is included.
 
 See docs/architecture.md, docs/security.md and docs/roadmap.md.
+
+
+## M7 — Crew qualification register
+- Organization-scoped qualification records linked to active operational members and duty categories (driver, guard, conductor, technician and station supervisor).
+- Credential code uniqueness per crew member, issue/expiry validation, evidence-reference metadata and suspend/revoke lifecycle with append-only event notes and audit records.
+- Current qualification indicators require active status, an issue date not in the future and an expiry date strictly after the evaluation time.
+- Evidence is referenced as metadata only; no document upload or issuer verification is implemented.
+
+## M8 — Crew duty readiness intelligence
+- Seven-day assignment lookback and rolling 24-hour duty exposure derived from recorded assigned, confirmed and completed crew assignments.
+- Explainable advisory flags for more than 12 recorded duty hours in the rolling 24 hours and less than 10 hours since the latest completed/ended duty.
+- Duty-by-duty qualification matrix and per-member readiness view; overlapping intervals are not double-counted.
+- These configurable operational indicators are not statutory rest, fatigue, fitness or safety compliance determinations and do not automatically block assignment.
