@@ -9,3 +9,7 @@ Real railway signalling, ticketing, payment, safety-critical control systems and
 
 - **M5 — Service reliability intelligence:** delivered recorded arrival observations, on-time tolerance scoring and per-service reliability summaries.
 - **M6 — Fleet maintenance operations:** delivered tenant-scoped rolling-stock work orders, priority response targets and append-only lifecycle events.
+
+
+- **M7 — Crew qualification register:** tenant-scoped duty credentials, validity windows, evidence-reference metadata, controlled suspension/revocation and audit history.
+- **M8 — Crew duty readiness intelligence:** rolling duty exposure, rest-gap advisory indicators, qualification matrix and explainable calculation methodology based on recorded assignments.
