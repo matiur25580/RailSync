@@ -13,6 +13,9 @@ RailSync is designed for railway operators, division controllers, station manage
 - **M9:** tenant-scoped infrastructure possession register with controlled approval, lifecycle history and audit.
 - **M10:** timetable overlap analysis for approved/active possessions and recorded run stops.
 - **M11:** completed-possession reinstatement closeout with mandatory checks, evidence references and independent review.
+- **M12:** rolling-stock maintenance SLA classification and tenant-scoped operational summaries.
+- **M13:** approved-possession execution records, worksite handback checklist and independent review.
+- **M14:** tenant-scoped timetable change proposals, deterministic resource-conflict evaluation and independent approval before schedule revision.
 
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
@@ -28,7 +31,7 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 - `npm test`
 - `npm run build`
 
-See `docs/architecture.md`, `docs/security.md`, `docs/roadmap.md` and `docs/m9-m10-infrastructure-possession-impact.md`.
+See `docs/architecture.md`, `docs/security.md`, `docs/roadmap.md`, `docs/m9-m10-infrastructure-possession-impact.md`, `docs/m13-possession-execution-implementation.md` and `docs/m14-timetable-change-control-implementation.md`.
 
 ## Operational limitations
 Possession and timetable impact workflows are administrative planning aids. They do not grant track authority, change live station/platform state, dispatch trains, recalculate schedules, provide signalling separation or certify railway safety. Impact results depend on the completeness and accuracy of recorded timetable stops. No live railway integrations or deployment are included.
@@ -45,7 +48,8 @@ RailSync serves railway operators, division controllers, station managers, timet
 - Incident recovery workflows and reviewed passenger advisory records.
 - Arrival reliability reporting and rolling-stock maintenance work orders.
 - Crew qualification and explainable duty-readiness screening.
-- Infrastructure possession approval and timetable overlap analysis.
+- Infrastructure possession approval, timetable overlap analysis, execution handback and closeout governance.
+- Timetable change control with immutable before/after snapshots and approval-time conflict revalidation.
 
 ## Architecture and quality
 React/TypeScript/Vite, Express/TypeScript and MongoDB/Mongoose with validated API boundaries and tenant-aware access control. Preserve role-gated approval, route-order integrity, lifecycle history and audit events. Run typecheck, tests and build scripts; verify CI independently.
