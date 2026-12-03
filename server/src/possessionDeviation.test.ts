@@ -10,6 +10,7 @@ describe("possession deviation corrective action policy",()=>{
  });
  it("accepts only bounded storage references",()=>{
   expect(validDeviationEvidence(["vault://case/evidence","s3://bucket/path"])).toBe(true);
+  expect(validDeviationEvidence([])).toBe(false);
   expect(validDeviationEvidence(["https://example.com/file"])).toBe(false);
   expect(validDeviationEvidence(["s3://bucket/../secret"])).toBe(false);
   expect(validDeviationEvidence(Array(21).fill("vault://a/b"))).toBe(false);
