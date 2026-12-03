@@ -58,7 +58,6 @@ router.get("/infrastructure/executions", asyncRoute(async (req, res) => {
 }));
 const evidence = z.string().trim().max(500).regex(/^(vault|s3|gs):\/\/[A-Za-z0-9._\-/]+$/).refine((value) => !value.includes(".."));
 const createInput = z.object({
-  possessionLeadId: z.string().regex(/^[a-f\d]{24}$/i),
   workPartyReferences: z.array(z.string().trim().min(2).max(120)).max(50).default([]),
   actualStartedAt: z.string().datetime(), actualEndedAt: z.string().datetime(),
   windowExceptionReason: z.string().trim().max(1000).optional(),
@@ -79,7 +78,7 @@ router.post("/infrastructure/possessions/:id/executions", asyncRoute(async (req,
   if (outside && !["owner", "admin", "division_controller"].includes(req.session!.role)) return fail(res, 403, "WINDOW_EXCEPTION_ROLE_REQUIRED", "Only an owner, admin or division controller may record a window exception");
   const milestones = parsed.data.milestoneObservations.map((item) => ({ ...item, observedAt: new Date(item.observedAt) }));
   if (milestones.some((item) => item.observedAt < new Date(parsed.data.actualStartedAt) || item.observedAt > new Date(parsed.data.actualEndedAt))) return fail(res, 400, "MILESTONE_OUTSIDE_EXECUTION", "Milestone observations must fall within the recorded execution window");
-  const item = await Execution.create({ organizationId: org, possessionId: possession._id, approvedWindow: { startsAt: possession.startsAt, endsAt: possession.endsAt }, submittedBy: req.session!.userId, possessionLeadId: req.session!.userId, ...parsed.data, actualStartedAt: new Date(parsed.data.actualStartedAt), actualEndedAt: new Date(parsed.data.actualEndedAt), milestoneObservations: milestones, status: "submitted", events: [{ status: "submitted", note: "Execution and handback evidence submitted for independent review", actorId: req.session!.userId }] });
+  const item = await Execution.create({ organizationId: org, possessionId: possession._id, approvedWindow: { startsAt: possession.startsAt, endsAt: possession.endsAt }, submittedBy: req.session!.userId, ...parsed.data, possessionLeadId: req.session!.userId, actualStartedAt: new Date(parsed.data.actualStartedAt), actualEndedAt: new Date(parsed.data.actualEndedAt), milestoneObservations: milestones, status: "submitted", events: [{ status: "submitted", note: "Execution and handback evidence submitted for independent review", actorId: req.session!.userId }] });
   await Audit.create({ organizationId: org, actorId: req.session!.userId, action: "infrastructure.execution_submitted", resourceType: "infrastructure_execution", resourceId: item._id, details: { possessionId: String(possession._id), windowException: Boolean(outside), evidenceCount: item.evidenceReferences.length } });
   res.status(201).json({ data: item });
 }));
