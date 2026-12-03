@@ -3,7 +3,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import mongoose, { Schema, Types } from "mongoose";
 import { z } from "zod";
 import { env } from "./config/env.js";
-import { completeHandbackChecklist, requiredHandbackChecks, validExecutionWindow } from "./possessionExecution.js";
+import { canReviewExecution, completeHandbackChecklist, requiredHandbackChecks, validExecutionWindow } from "./possessionExecution.js";
 
 const User = mongoose.model<any>("RailUser");
 const Possession = mongoose.model<any>("RailInfrastructurePossession");
@@ -67,6 +67,7 @@ const createInput = z.object({
   evidenceReferences: z.array(evidence).max(20).default([])
 });
 router.post("/infrastructure/possessions/:id/executions", asyncRoute(async (req, res) => {
+  if (!reviewerRoles.includes(req.session!.role)) return fail(res, 403, "FORBIDDEN", "Your role cannot submit possession execution records");
   if (!Types.ObjectId.isValid(String(req.params.id))) return fail(res, 400, "INVALID_ID", "Possession id is invalid");
   const parsed = createInput.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, "VALIDATION_ERROR", "Provide a complete execution record and all four clearance checks");
@@ -89,8 +90,8 @@ router.patch("/infrastructure/executions/:id/decision", asyncRoute(async (req, r
   if (!reviewerRoles.includes(req.session!.role)) return fail(res, 403, "FORBIDDEN", "Your role cannot review possession handback evidence");
   const org = req.session!.organizationId, item = await Execution.findOne({ _id: req.params.id, organizationId: org });
   if (!item) return fail(res, 404, "EXECUTION_NOT_FOUND", "Possession execution not found");
-  if (String(item.submittedBy) === req.session!.userId) return fail(res, 403, "SEGREGATION_OF_DUTIES", "The submitter cannot independently review their own execution");
-  const updated = await Execution.findOneAndUpdate({ _id: item._id, organizationId: org, status: "submitted", submittedBy: { $ne: req.session!.userId } }, { $set: { status: parsed.data.decision, reviewerId: req.session!.userId, reviewedAt: new Date(), decisionRationale: parsed.data.rationale }, $push: { events: { status: parsed.data.decision, note: parsed.data.rationale, actorId: req.session!.userId, at: new Date() } }, $inc: { __v: 1 } }, { new: true, runValidators: true });
+  if (!canReviewExecution(String(item.submittedBy), String(item.possessionLeadId), req.session!.userId, item.status, parsed.data.decision)) return fail(res, 403, "SEGREGATION_OF_DUTIES", "The submitter and possession lead cannot independently review this execution");
+  const updated = await Execution.findOneAndUpdate({ _id: item._id, organizationId: org, status: "submitted", submittedBy: { $ne: req.session!.userId }, possessionLeadId: { $ne: req.session!.userId } }, { $set: { status: parsed.data.decision, reviewerId: req.session!.userId, reviewedAt: new Date(), decisionRationale: parsed.data.rationale }, $push: { events: { status: parsed.data.decision, note: parsed.data.rationale, actorId: req.session!.userId, at: new Date() } }, $inc: { __v: 1 } }, { new: true, runValidators: true });
   if (!updated) return fail(res, 409, "DECISION_CONFLICT", "The execution was already reviewed; refresh before retrying");
   await Audit.create({ organizationId: org, actorId: req.session!.userId, action: "infrastructure.execution_decided", resourceType: "infrastructure_execution", resourceId: item._id, details: { decision: parsed.data.decision } });
   res.json({ data: updated });
