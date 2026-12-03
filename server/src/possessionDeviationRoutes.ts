@@ -44,6 +44,7 @@ router.use(asyncRoute(async(req,res,next)=>{
  req.session={userId:String(user._id),organizationId:String(user.organizationId),role:user.role};next();
 }));
 const evidence=z.string().trim().max(500).regex(/^(vault|s3|gs):\/\/[A-Za-z0-9._\-/]+$/).refine(v=>!v.includes(".."));
+router.get("/infrastructure/deviations/context",asyncRoute(async(req,res)=>{ const org=req.session!.organizationId; const [executions,members]=await Promise.all([Execution.find({organizationId:org,status:{$in:["submitted","accepted","rework_required"]}}).sort({createdAt:-1}).limit(100).select("possessionId status actualStartedAt actualEndedAt").populate("possessionId","reference title"),User.find({organizationId:org,active:true}).sort({name:1}).limit(100).select("name email role")]); res.json({executions,members}); }));
 router.get("/infrastructure/deviations",asyncRoute(async(req,res)=>{
  const page=Math.max(1,Math.min(10000,Number(req.query.page)||1)),limit=Math.max(1,Math.min(100,Number(req.query.limit)||25));
  const filter:Record<string,unknown>={organizationId:req.session!.organizationId};
@@ -78,7 +79,7 @@ router.patch("/infrastructure/deviations/:id/status",asyncRoute(async(req,res)=>
  const org=req.session!.organizationId,item=await Deviation.findOne({_id:req.params.id,organizationId:org});
  if(!item)return fail(res,404,"DEVIATION_NOT_FOUND","Deviation not found");
  if(!["open","in_progress","verification_pending","closed"].includes(item.status))return fail(res,409,"INVALID_STATE","Deviation state is invalid");
- if(![item.actionOwnerId.toString(),...reviewRoles.includes(req.session!.role)?[req.session!.userId]:[]].includes(req.session!.userId))return fail(res,403,"FORBIDDEN","Only the assigned action owner or an authorized operations reviewer may update this corrective action");
+ const canManage=String(item.actionOwnerId)===req.session!.userId||reviewRoles.includes(req.session!.role); if(!canManage)return fail(res,403,"FORBIDDEN","Only the assigned action owner or an authorized operations reviewer may update this corrective action");
  if(!canTransitionDeviation(item.status,parsed.data.status,item.status==="closed"&&parsed.data.note.trim().length>=10))return fail(res,409,"INVALID_TRANSITION","Corrective action transition is not allowed");
  if(parsed.data.status==="verification_pending"&&(!parsed.data.resolutionSummary||parsed.data.resolutionSummary.trim().length<20||!validDeviationEvidence(parsed.data.evidenceReferences)))return fail(res,400,"RESOLUTION_REQUIRED","Submit a meaningful resolution summary and valid evidence references before verification");
  const update:Record<string,unknown>={$set:{status:parsed.data.status},$push:{events:{status:parsed.data.status,note:parsed.data.note,actorId:req.session!.userId,at:new Date()}},$inc:{__v:1}};
