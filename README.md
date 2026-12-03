@@ -12,6 +12,7 @@ RailSync is designed for railway operators, division controllers, station manage
 - **M7/M8:** crew qualification register and explainable duty readiness indicators.
 - **M9:** tenant-scoped infrastructure possession register with controlled approval, lifecycle history and audit.
 - **M10:** timetable overlap analysis for approved/active possessions and recorded run stops.
+- **M11:** completed-possession reinstatement closeout with mandatory checks, evidence references and independent review.
 
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+.
