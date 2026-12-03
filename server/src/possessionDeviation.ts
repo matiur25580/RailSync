@@ -9,7 +9,7 @@ export function canTransitionDeviation(current: DeviationStatus, next: Deviation
   return false;
 }
 export function validDeviationEvidence(refs: string[]) {
-  return refs.length <= 20 && refs.every((ref) => /^(vault|s3|gs):\/\/[A-Za-z0-9._\-/]+$/.test(ref) && !ref.includes(".."));
+  return refs.length >= 1 && refs.length <= 20 && refs.every((ref) => /^(vault|s3|gs):\/\/[A-Za-z0-9._\-/]+$/.test(ref) && !ref.includes(".."));
 }
 export function canVerifyDeviation(status: DeviationStatus, reporterId: string, ownerId: string, verifierId: string) {
   return status === "verification_pending" && reporterId !== verifierId && ownerId !== verifierId;
