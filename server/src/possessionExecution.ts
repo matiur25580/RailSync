@@ -17,6 +17,6 @@ export function completeHandbackChecklist(checks: HandbackCheck[]) {
     return Boolean(check && check.passed && check.note.trim().length >= 5);
   });
 }
-export function canReviewExecution(submittedBy: string, reviewerId: string, status: string, decision: string) {
-  return submittedBy !== reviewerId && status === "submitted" && ["accepted", "rework_required"].includes(decision);
+export function canReviewExecution(submittedBy: string, possessionLeadId: string, reviewerId: string, status: string, decision: string) {
+  return submittedBy !== reviewerId && possessionLeadId !== reviewerId && status === "submitted" && ["accepted", "rework_required"].includes(decision);
 }
