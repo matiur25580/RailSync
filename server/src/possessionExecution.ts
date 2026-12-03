@@ -1,9 +1,12 @@
 export const requiredHandbackChecks = ["worksite_clear", "materials_removed", "staff_accounted_for", "handover_recorded"] as const;
 export type HandbackCheck = { key: string; passed: boolean; note: string };
 export function validExecutionWindow(approvedStart: Date, approvedEnd: Date, actualStart: Date, actualEnd: Date, exceptionReason?: string) {
-  const values = [approvedStart, approvedEnd, actualStart, actualEnd].map((value) => value.getTime());
-  if (!values.every(Number.isFinite) || values[0] >= values[1] || values[2] >= values[3]) return false;
-  const outside = values[2] < values[0] || values[3] > values[1];
+  const approvedStartMs = approvedStart.getTime();
+  const approvedEndMs = approvedEnd.getTime();
+  const actualStartMs = actualStart.getTime();
+  const actualEndMs = actualEnd.getTime();
+  if (![approvedStartMs, approvedEndMs, actualStartMs, actualEndMs].every(Number.isFinite) || approvedStartMs >= approvedEndMs || actualStartMs >= actualEndMs) return false;
+  const outside = actualStartMs < approvedStartMs || actualEndMs > approvedEndMs;
   return !outside || (typeof exceptionReason === "string" && exceptionReason.trim().length >= 12 && exceptionReason.trim().length <= 1000);
 }
 export function completeHandbackChecklist(checks: HandbackCheck[]) {
