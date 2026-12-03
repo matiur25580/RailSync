@@ -122,6 +122,9 @@ async function evaluate(organizationId: string, run: any, snapshot: Snapshot): P
   snapshot.serviceDate = derivedDate;
   return { conflicts, reservations };
 }
+function snapshotFromProposal(value: any): Snapshot {
+  return { departureAt: new Date(value.departureAt), arrivalAt: new Date(value.arrivalAt), serviceDate: value.serviceDate, stops: value.stops.map((stop: any) => ({ stationId: String(stop.stationId), sequence: stop.sequence, platformNumber: stop.platformNumber, ...(stop.arrivalAt ? { arrivalAt: new Date(stop.arrivalAt) } : {}), ...(stop.departureAt ? { departureAt: new Date(stop.departureAt) } : {}) })) };
+}
 function snapshotFromRun(run: any): Snapshot {
   return { departureAt: new Date(run.departureAt), arrivalAt: new Date(run.arrivalAt), serviceDate: run.serviceDate, stops: run.stops.map((stop: any) => ({ stationId: String(stop.stationId), sequence: stop.sequence, platformNumber: stop.platformNumber, ...(stop.arrivalAt ? { arrivalAt: new Date(stop.arrivalAt) } : {}), ...(stop.departureAt ? { departureAt: new Date(stop.departureAt) } : {}) })) };
 }
@@ -162,7 +165,7 @@ router.patch("/timetable/change-proposals/:id/decision", asyncRoute(async (req, 
   }
   const run = await ServiceRun.findOne({ _id: proposal.runId, organizationId, __v: proposal.sourceRevision, status: { $in: ["planned", "confirmed"] } });
   if (!run) return fail(res, 409, "STALE_RUN_REVISION", "The train run changed after this proposal was submitted; create a new proposal from the current timetable");
-  const proposed = proposal.proposedSnapshot as Snapshot, evaluation = await evaluate(organizationId, run, proposed);
+  const proposed = snapshotFromProposal(proposal.proposedSnapshot), evaluation = await evaluate(organizationId, run, proposed);
   if (evaluation.conflicts.length) return fail(res, 409, "OPERATIONAL_CONFLICTS", "Approval is blocked by " + evaluation.conflicts.length + " current operational conflict(s); refresh the proposal and resolve them first");
   const oldReservations = await PlatformReservation.find({ organizationId, runId: run._id, status: "reserved" }).lean();
   const updatedRun = await ServiceRun.findOneAndUpdate({ _id: run._id, organizationId, __v: proposal.sourceRevision, status: { $in: ["planned", "confirmed"] } }, { $set: { departureAt: proposed.departureAt, arrivalAt: proposed.arrivalAt, serviceDate: proposed.serviceDate, stops: proposed.stops }, $inc: { __v: 1 } }, { new: true, runValidators: true });
