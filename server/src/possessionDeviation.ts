@@ -1,4 +1,4 @@
-export const deviationCategories = ["schedule_deviation","worksite_condition","resource_shortfall","evidence_gap","handoback_followup"] as const;
+export const deviationCategories = ["schedule_deviation","worksite_condition","resource_shortfall","evidence_gap","handback_followup"] as const;
 export const deviationSeverities = ["low","medium","high","critical"] as const;
 export const deviationStatuses = ["open","in_progress","verification_pending","closed"] as const;
 export type DeviationStatus = typeof deviationStatuses[number];
