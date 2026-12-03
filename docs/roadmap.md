@@ -10,5 +10,6 @@
 - **M8 — Crew duty readiness intelligence:** rolling duty exposure, rest-gap advisory indicators, qualification matrix and explainable calculation methodology based on recorded assignments.
 - **M9 — Infrastructure possession register:** tenant-scoped station work windows, controlled approval and append-only lifecycle audit.
 - **M10 — Timetable possession impact intelligence:** explainable overlap analysis between approved infrastructure possessions and recorded dated train-run stops.
+- **M11 — Infrastructure reinstatement closeout:** evidence-backed handover checklist, independent closeout review, rework decisions and append-only audit.
 
 Real railway signalling, ticketing, payment, safety-critical control systems and public passenger integrations require separate domain reviews, certification and credentials.
