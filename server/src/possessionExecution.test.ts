@@ -15,8 +15,9 @@ describe("possession execution and handback", () => {
     expect(completeHandbackChecklist(checks.map((x, i) => i === 0 ? { ...x, passed: false } : x))).toBe(false);
   });
   it("requires independent review of a submitted execution", () => {
-    expect(canReviewExecution("operator-1", "reviewer-1", "submitted", "accepted")).toBe(true);
-    expect(canReviewExecution("operator-1", "operator-1", "submitted", "accepted")).toBe(false);
-    expect(canReviewExecution("operator-1", "reviewer-1", "accepted", "rework_required")).toBe(false);
+    expect(canReviewExecution("operator-1", "lead-1", "reviewer-1", "submitted", "accepted")).toBe(true);
+    expect(canReviewExecution("operator-1", "lead-1", "lead-1", "submitted", "accepted")).toBe(false);
+    expect(canReviewExecution("operator-1", "lead-1", "operator-1", "submitted", "accepted")).toBe(false);
+    expect(canReviewExecution("operator-1", "lead-1", "reviewer-1", "accepted", "rework_required")).toBe(false);
   });
 });
