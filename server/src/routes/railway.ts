@@ -7,7 +7,7 @@ import {env} from "../config/env.js";
 import { canTransitionRun, hasValidInterval, isValidStopSequence } from "../scheduling.js";
 import { canTransitionAdvisory, canTransitionIncident, canTransitionRecovery, summarizeDisruption } from "../disruption.js";
 import { canTransitionWorkOrder, delayMinutes, maintenanceSlaHours, summarizeReliability } from "../serviceIntelligence.js";
-import { classifyMaintenanceSla, summarizeMaintenanceSla } from "../maintenanceSlaIntelligence.js";
+import { summarizeMaintenanceSla } from "../maintenanceSlaIntelligence.js";
 const scrypt=promisify(scryptCallback);
 const roles=["owner","admin","division_controller","station_manager","analyst"] as const;
 const User:mongoose.Model<any>=(mongoose.models.RailUser as mongoose.Model<any>)||mongoose.model<any>("RailUser",new Schema({name:{type:String,required:true},email:{type:String,required:true,lowercase:true,unique:true},passwordHash:{type:String,required:true},organizationId:{type:Schema.Types.ObjectId,required:true,index:true},role:{type:String,enum:roles,required:true},active:{type:Boolean,default:true}},{timestamps:true}));
@@ -204,11 +204,6 @@ router.get("/maintenance/sla-summary",asyncRoute(async(req,res)=>{
  const orders=await MaintenanceWorkOrder.find(filter).select("priority status reportedAt targetAt completedAt").sort({targetAt:1,_id:1}).limit(1001).lean();
  if(orders.length>1000)return fail(res,422,"REPORT_TOO_LARGE","More than 1,000 work orders match; narrow the filters");
  const now=new Date();
- const data=orders.map((order:any)=>({
-  state:classifyMaintenanceSla({priority:order.priority,status:order.status,reportedAt:order.reportedAt,targetAt:order.targetAt,completedAt:order.completedAt},now).state,
-  priority:order.priority,
-  status:order.status
- }));
  res.json({data:summarizeMaintenanceSla(orders.map((order:any)=>({priority:order.priority,status:order.status,reportedAt:order.reportedAt,targetAt:order.targetAt,completedAt:order.completedAt})),now),asOf:now.toISOString(),matchedWorkOrders:orders.length,definition:"Read-only deadline classification from recorded targetAt; at-risk threshold is the smaller of two hours or 20% of the priority SLA."});
 }));
 router.get("/maintenance/work-orders",asyncRoute(async(req,res)=>{
