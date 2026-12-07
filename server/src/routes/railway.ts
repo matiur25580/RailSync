@@ -204,11 +204,6 @@ router.get("/maintenance/sla-summary",asyncRoute(async(req,res)=>{
  const orders=await MaintenanceWorkOrder.find(filter).select("priority status reportedAt targetAt completedAt").sort({targetAt:1,_id:1}).limit(1001).lean();
  if(orders.length>1000)return fail(res,422,"REPORT_TOO_LARGE","More than 1,000 work orders match; narrow the filters");
  const now=new Date();
- const data=orders.map((order:any)=>({
-  state:classifyMaintenanceSla({priority:order.priority,status:order.status,reportedAt:order.reportedAt,targetAt:order.targetAt,completedAt:order.completedAt},now).state,
-  priority:order.priority,
-  status:order.status
- }));
  res.json({data:summarizeMaintenanceSla(orders.map((order:any)=>({priority:order.priority,status:order.status,reportedAt:order.reportedAt,targetAt:order.targetAt,completedAt:order.completedAt})),now),asOf:now.toISOString(),matchedWorkOrders:orders.length,definition:"Read-only deadline classification from recorded targetAt; at-risk threshold is the smaller of two hours or 20% of the priority SLA."});
 }));
 router.get("/maintenance/work-orders",asyncRoute(async(req,res)=>{
