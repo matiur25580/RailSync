@@ -7,7 +7,7 @@ import {env} from "../config/env.js";
 import { canTransitionRun, hasValidInterval, isValidStopSequence } from "../scheduling.js";
 import { canTransitionAdvisory, canTransitionIncident, canTransitionRecovery, summarizeDisruption } from "../disruption.js";
 import { canTransitionWorkOrder, delayMinutes, maintenanceSlaHours, summarizeReliability } from "../serviceIntelligence.js";
-import { classifyMaintenanceSla, summarizeMaintenanceSla } from "../maintenanceSlaIntelligence.js";
+import { summarizeMaintenanceSla } from "../maintenanceSlaIntelligence.js";
 const scrypt=promisify(scryptCallback);
 const roles=["owner","admin","division_controller","station_manager","analyst"] as const;
 const User:mongoose.Model<any>=(mongoose.models.RailUser as mongoose.Model<any>)||mongoose.model<any>("RailUser",new Schema({name:{type:String,required:true},email:{type:String,required:true,lowercase:true,unique:true},passwordHash:{type:String,required:true},organizationId:{type:Schema.Types.ObjectId,required:true,index:true},role:{type:String,enum:roles,required:true},active:{type:Boolean,default:true}},{timestamps:true}));
